@@ -15,14 +15,6 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
-const WHISPER = [
-  ["mlx-community/whisper-large-v3-turbo", "large-v3-turbo (recommended)"],
-  ["mlx-community/whisper-large-v3-mlx", "large-v3 (slower, slightly better)"],
-  ["mlx-community/whisper-medium-mlx", "medium"],
-  ["mlx-community/whisper-small-mlx", "small (fast)"],
-  ["mlx-community/whisper-base-mlx", "base (fastest)"],
-];
-
 // "No template of its own" cannot be the empty string: a Select needs a value for the option to be selectable.
 const DEFAULT_FOR_SOURCE = "__default";
 
@@ -40,6 +32,7 @@ export function SettingsView() {
   const { data: log, mutate: mutateLog } = useSWR<LogLine[]>("/api/log?limit=150", fetcher, { refreshInterval: 5000 });
   const { data: prov } = useSWR<Providers>("/api/summary/providers", fetcher, { refreshInterval: 30000 });
   const { data: tpl, mutate: mutateTemplates } = useSWR<SummaryTemplates>("/api/summary/templates", fetcher);
+  const { data: speech } = useSWR<{ id: string; label: string }[]>("/api/transcription/models", fetcher, { refreshInterval: 30000 });
   const [s, setS] = useState<Settings | null>(null);
   useEffect(() => { if (status && !s) setS(status.settings); }, [status, s]);
   if (!status || !s) return <div className="p-10 text-center text-[13px] text-ink-3">Loading…</div>;
@@ -85,8 +78,11 @@ export function SettingsView() {
         <div className="rounded-lg border border-hairline bg-surface px-4 py-1">
           <Row label="Auto-import from mic"><Switch checked={s.auto_import} onCheckedChange={(v) => set("auto_import", v)} /></Row>
           <Row label="Clear the mic after import" help="Off by default: recordings are copied and the transmitter is left alone. When on, a file is deleted only after its copy is verified byte-for-byte."><Switch checked={s.delete_from_device_after_import} onCheckedChange={(v) => set("delete_from_device_after_import", v)} /></Row>
-          <Row label="Whisper model" help="Downloaded once from Hugging Face; everything runs on this Mac.">
-            <Select value={s.whisper_model} onValueChange={(v) => v && set("whisper_model", v)}><SelectTrigger className="max-w-[360px] bg-surface"><SelectValue /></SelectTrigger><SelectContent>{WHISPER.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select>
+          <Row label="Speech model" help="Everything runs on this Mac. To add a model, put a .gguf file made for transcribe.cpp in the library's models folder, or type a file path or a local server such as http://127.0.0.1:8000/v1#model-name.">
+            {speech?.length ? (
+              <Select value={s.whisper_model} onValueChange={(v) => v && set("whisper_model", v)}><SelectTrigger className="max-w-[360px] bg-surface"><SelectValue>{speech.find((m) => m.id === s.whisper_model)?.label ?? "Typed below"}</SelectValue></SelectTrigger><SelectContent>{speech.map((m) => <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>)}</SelectContent></Select>
+            ) : null}
+            <Input value={s.whisper_model} onChange={(e) => set("whisper_model", e.target.value)} aria-label="Speech model file or server" className="h-8 max-w-[560px] bg-surface" />
           </Row>
           <Row label="Language" help="Leave empty to auto-detect, or a code like en, hi, es."><Input value={s.language ?? ""} onChange={(e) => set("language", e.target.value)} className="h-8 max-w-[160px] bg-surface" /></Row>
           <Row label="Speaker engine">

@@ -477,6 +477,12 @@ def create_app(library: Library, db: Database, importer: Importer, worker, recor
             raise HTTPException(503, "No local model available. Start Ollama, or choose the MLX model in Settings.")
         return {"ok": True}
 
+    @app.get("/api/transcription/models")
+    def transcription_models():
+        from .transcribe import available_models
+
+        return available_models(library.root, library.settings.whisper_model)
+
     @app.get("/api/summary/providers")
     def summary_providers():
         from .summarize import MLX_DEFAULT, ollama_models, resolve_provider
