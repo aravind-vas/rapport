@@ -8,7 +8,7 @@ dependencies = [
     "uvicorn[standard]>=0.30",
     "numpy>=1.26",
     "soundfile>=0.12",
-    "mlx-whisper>=0.4; sys_platform == 'darwin'",
+    "transcribe-cpp>=0.6,<0.7",
     "torch>=2.4",
     "torchaudio>=2.4",
     "pyannote.audio>=3.3",
@@ -16,7 +16,6 @@ dependencies = [
     "scikit-learn>=1.5",
     "huggingface_hub>=0.24",
     "python-multipart>=0.0.32",
-    "mlx-lm>=0.31.3; sys_platform == 'darwin'",
 ]
 
 [project.scripts]

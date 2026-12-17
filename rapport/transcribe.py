@@ -34,9 +34,40 @@ class _Progress:
         return Bar()
 
 
+_GGUF_MODELS: dict = {}
+
+
+def _transcribe_gguf(audio, model: str, language: str | None, on_progress=None) -> dict:
+    """Local change: run a transcribe.cpp GGUF model (VoiceInk's Cohere Transcribe) instead of Whisper."""
+    import os
+
+    import numpy as np
+    import transcribe_cpp
+
+    path = os.path.expanduser(model)
+    m = _GGUF_MODELS.get(path)
+    if m is None:
+        m = _GGUF_MODELS[path] = transcribe_cpp.Model(path)
+    pcm = np.asarray(audio, dtype=np.float32)
+    if on_progress:
+        on_progress(0.0)
+    with m.session() as session:
+        result = session.run(pcm, language=language, timestamps="word")
+    if on_progress:
+        on_progress(1.0)
+    words = [
+        {"word": w.text.strip(), "start": w.t0_ms / 1000.0, "end": w.t1_ms / 1000.0, "p": 1.0}
+        for w in result.words if w.text.strip()
+    ]
+    return {"language": language or getattr(result, "language", None), "text": (result.text or "").strip(), "words": words}
+
+
 def transcribe(audio, model: str, language: str | None = None, on_progress=None) -> dict:
     """`audio` is a 16 kHz float32 numpy array (or a path; arrays avoid Whisper shelling out to ffmpeg).
     `on_progress(frac)` is called as Whisper advances through the audio."""
+    if str(model).endswith(".gguf"):
+        return _transcribe_gguf(audio, model, language, on_progress)
+
     import sys
 
     import mlx_whisper
