@@ -102,9 +102,9 @@ def find_mic_volumes(extra_names: list[str] | None = None) -> list[MicVolume]:
             continue
         info = _diskutil_info(mount)
         media = str(info.get("MediaName", "") or "")
-        removable = bool(info.get("RemovableMedia") or info.get("Removable") or info.get("Ejectable"))
         is_dji_media = "mic" in media.lower() and "tx" in media.lower()
-        if not (is_dji_media or mount.name.lower() in extra or (removable and _looks_like_dji(mount))):
+        # Local change: never open a drive that does not identify itself as a DJI mic (or is named in settings).
+        if not (is_dji_media or mount.name.lower() in extra):
             continue
         vols.append(MicVolume(mount=mount, volume_name=mount.name, media_name=media, files=audio_files(mount)))
     return vols
@@ -124,6 +124,7 @@ def list_removable_volumes() -> list[dict]:
         if not removable:
             continue
         media = str(info.get("MediaName", "") or "")
-        is_dji = ("mic" in media.lower() and "tx" in media.lower()) or _looks_like_dji(mount)
-        out.append({"mount": str(mount), "name": mount.name, "media": media, "is_dji": is_dji, "files": len(audio_files(mount))})
+        is_dji = "mic" in media.lower() and "tx" in media.lower()
+        # Local change: other drives are listed by name only, their contents are not read.
+        out.append({"mount": str(mount), "name": mount.name, "media": media, "is_dji": is_dji, "files": len(audio_files(mount)) if is_dji else 0})
     return out
