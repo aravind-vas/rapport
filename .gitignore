@@ -14,3 +14,7 @@ desktop/app/src-tauri/target/
 desktop/app/src-tauri/gen/
 .venv-light/
 .pytest_cache/
+.start.lock
+.export.lock
+export.log
+export_state.json

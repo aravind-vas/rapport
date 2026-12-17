@@ -3,6 +3,16 @@
 # While it runs, finished transcripts are copied to "Voice Notes" on the T7 Shield SSD every minute,
 # and once more when it stops (see export_to_ssd.py; what it did is in export.log).
 cd "$(dirname "$0")" || exit 1
+
+# One copy at a time: two would import the same files twice. The lock goes away with this process.
+if zmodload zsh/system 2>/dev/null; then
+  : >> .start.lock
+  if ! zsystem flock -t 0 .start.lock 2>/dev/null; then
+    echo "Rapport is already open (or starting) in another window: http://127.0.0.1:8765"
+    exit 0
+  fi
+fi
+
 export PATH="/opt/homebrew/bin:$HOME/.local/bin:$PATH"
 export RAPPORT_LIBRARY="$(cd .. && pwd)/Rapport Library"
 # No usage pings from the speaker library or the UI build tool.
